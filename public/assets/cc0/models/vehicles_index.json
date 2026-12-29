@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-12-29T16:01:24.593Z",
+  "vehicles": [
+    {
+      "id": "vehicle_classic",
+      "archetype": "coupe",
+      "license": "Open sample (Three.js examples)",
+      "source": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/ferrari.glb",
+      "url": "/assets/cc0/models/vehicle_classic.glb",
+      "physicsSidecar": "/assets/cc0/models/vehicle_classic.physics.json",
+      "dracoCompressed": true,
+      "bytes": 1681572,
+      "dimensions": {
+        "width": 2.2571,
+        "height": 1.236,
+        "length": 4.5336,
+        "wheelbase": 2.6506,
+        "trackWidth": 1.6585,
+        "wheelRadius": 0.36
+      },
+      "nodesFound": [
+        "chassis_body",
+        "wheel_fl",
+        "wheel_fr",
+        "wheel_rl",
+        "wheel_rr"
+      ]
+    }
+  ]
+}

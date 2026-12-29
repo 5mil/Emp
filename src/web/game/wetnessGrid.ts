@@ -189,6 +189,20 @@ export class DynamicWetnessGrid {
     this.texture.needsUpdate = true;
   }
 
+  /** Zero-allocation point query used at vehicle wheel contact patches. */
+  sampleAt(wx: number, wz: number): { wetness: number; puddle: number; shelter: number } {
+    const u = Math.max(0, Math.min(1, (wx - this.worldMin) * this.invSpan));
+    const v = Math.max(0, Math.min(1, (wz - this.worldMin) * this.invSpan));
+    const gx = Math.min(this.size - 1, Math.floor(u * this.size));
+    const gz = Math.min(this.size - 1, Math.floor(v * this.size));
+    const i = gz * this.size + gx;
+    return {
+      wetness: this.wetFloat[i],
+      puddle: this.puddleFloat[i],
+      shelter: this.shelterFloat[i],
+    };
+  }
+
   getMeanWetness(): number {
     return this.meanWetness;
   }

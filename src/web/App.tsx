@@ -47,7 +47,7 @@ export function App() {
   const [snap, setSnap] = useState<HudSnapshot | null>(null);
   const [combat, setCombat] = useState<CombatSnapshot | null>(null);
   const [telemetry, setTelemetry] = useState<VehicleTelemetry | null>(null);
-  const [activeVehicleId, setActiveVehicleId] = useState<VehicleId>('sedan');
+  const [activeVehicleId, setActiveVehicleId] = useState<VehicleId>('coupe');
   const [empireOpen, setEmpireOpen] = useState(false);
   const [garageOpen, setGarageOpen] = useState(false);
   const [castingOpen, setCastingOpen] = useState(false);
@@ -357,6 +357,19 @@ export function App() {
               </div>
             )}
           </div>
+
+          {/* Subtle peripheral NOS / high-speed edge rush */}
+          {telemetry && (telemetry.boosting || telemetry.speedKmh > 135) && (
+            <div
+              className="pointer-events-none fixed inset-0 z-10 transition-opacity duration-150"
+              style={{
+                opacity: telemetry.boosting ? 0.52 : Math.min(0.32, (telemetry.speedKmh - 135) / 140),
+                background: telemetry.boosting
+                  ? 'radial-gradient(ellipse at center, transparent 58%, rgba(56,189,248,0.28) 92%, rgba(14,165,233,0.42) 100%)'
+                  : 'radial-gradient(ellipse at center, transparent 66%, rgba(245,158,11,0.16) 100%)',
+              }}
+            />
+          )}
 
           {/* Bottom-Right Vehicle SVG Tachometer (when driving) */}
           {telemetry && (

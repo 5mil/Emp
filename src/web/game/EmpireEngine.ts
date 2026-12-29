@@ -11,7 +11,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ProceduralAudioEngine } from './audio';
 import { BALANCE } from './balance';
-import { Cc0AssetLoader } from './cc0Assets';
+import { Cc0AssetLoader, LoadedVehicleTemplate } from './cc0Assets';
 import { DistrictId } from './districts';
 import { GamePhysicsWorld } from './physicsWorld';
 import {
@@ -255,6 +255,7 @@ export class EmpireEngine {
   private readonly cb: EngineCallbacks;
   private readonly physics: GamePhysicsWorld;
   private readonly cc0 = new Cc0AssetLoader();
+  private readonly defaultVehicles = new Map<string, LoadedVehicleTemplate>();
   private readonly raycaster = new THREE.Raycaster();
   private pointerDownX = 0;
   private pointerDownY = 0;
@@ -394,10 +395,13 @@ export class EmpireEngine {
   private coverNormalZ = 1;
 
   // Vehicle & Garage state
-  private activeVehicleId: VehicleId = 'sedan';
+  private activeVehicleId: VehicleId = 'coupe';
   private vehiclePhys: SimCadeVehiclePhysics;
   private playerCar: CarModelResult;
   private crashCd = 0;
+  private backfireTimer = 0;
+  private nearMissCd = 0;
+  private sprayAccum = 0;
 
   // Combat & Weapons state
   private activeWeaponId: WeaponId = 'pistol';
@@ -922,24 +926,52 @@ export class EmpireEngine {
     opts: Parameters<typeof createCarModel>[0]
   ): CarModelResult {
     const custom = this.worldAssets.instantiate(slot);
-    if (!custom) return createCarModel(opts);
-    const group = new THREE.Group();
-    const chassisGroup = new THREE.Group();
-    chassisGroup.add(custom.group);
-    group.add(chassisGroup);
-    group.add(createContactShadowPlane(opts.isTruck ? 2.9 : 2.6, opts.isTruck ? 6.4 : 5.3, 0.62));
-    const brakeLightMat = new THREE.MeshStandardMaterial({
-      color: 0x991818,
-      emissive: 0xff1a1a,
-      emissiveIntensity: 1.0,
-    });
-    return {
-      group,
-      chassisGroup,
-      wheels: custom.wheels as THREE.Mesh[],
-      frontWheelPivots: [],
-      brakeLightMat,
-    };
+    if (custom) {
+      const group = new THREE.Group();
+      const chassisGroup = new THREE.Group();
+      chassisGroup.add(custom.group);
+      group.add(chassisGroup);
+      group.add(createContactShadowPlane(opts.isTruck ? 2.9 : 2.6, opts.isTruck ? 6.4 : 5.3, 0.62));
+      const brakeLightMat = new THREE.MeshStandardMaterial({
+        color: 0x991818,
+        emissive: 0xff1a1a,
+        emissiveIntensity: 1.0,
+      });
+      return {
+        group,
+        chassisGroup,
+        wheels: custom.wheels as THREE.Mesh[],
+        frontWheelPivots: [],
+        brakeLightMat,
+      };
+    }
+
+    const ingested = this.defaultVehicles.get(slot);
+    if (ingested) {
+      const spec = slot in VEHICLE_SPECS ? VEHICLE_SPECS[slot as VehicleId] : null;
+      const targetLen = spec ? spec.length : opts.isTruck ? 5.28 : opts.isCoupe ? 4.26 : 4.44;
+      const rig = this.cc0.buildVehicleFromTemplate(ingested, {
+        bodyColor: opts.bodyColor,
+        targetLength: targetLen,
+        wetGrid: opts.wetGrid ?? this.wetnessGrid.texture,
+        wetGridBounds: opts.wetGridBounds ?? this.wetnessGrid.boundsVec,
+        uWetness: opts.uWetness ?? this.wetnessUniforms.uWetness,
+        uTime: opts.uTime ?? this.wetnessUniforms.uTime,
+        shadowPlane: createContactShadowPlane(opts.isTruck ? 2.9 : 2.6, opts.isTruck ? 6.4 : 5.3, 0.65),
+      });
+      return {
+        group: rig.group,
+        chassisGroup: rig.chassisGroup,
+        wheels: rig.wheels as THREE.Mesh[],
+        frontWheelPivots: rig.frontWheelPivots,
+        brakeLightMat: rig.brakeLightMat,
+        exhaustFlames: rig.exhaustFlames,
+        exhaustGlow: rig.exhaustGlow,
+        paintUniforms: rig.paintUniforms,
+      };
+    }
+
+    return createCarModel(opts);
   }
 
   private rebuildLampContainer(entry: {
@@ -1094,7 +1126,12 @@ export class EmpireEngine {
       isTaxi: sp.isTaxi,
       isTruck: sp.isTruck,
       isCoupe: sp.isCoupe,
+      caliperColor: sp.caliperColor,
       withHeadlightCones: true,
+      wetGrid: this.wetnessGrid.texture,
+      wetGridBounds: this.wetnessGrid.boundsVec,
+      uWetness: this.wetnessUniforms.uWetness,
+      uTime: this.wetnessUniforms.uTime,
     });
     car.group.position.set(this.vehiclePhys.x, 0.06, this.vehiclePhys.z);
     car.group.rotation.y = this.vehiclePhys.yaw;
@@ -2262,6 +2299,9 @@ export class EmpireEngine {
     this.vehicleDeform = 0;
     this.playerCar.chassisGroup.scale.set(1, 1, 1);
     this.playerCar.chassisGroup.position.set(0, 0, 0);
+    if (this.playerCar.paintUniforms) {
+      this.playerCar.paintUniforms.uDentAmount.value = 0;
+    }
     this.syncCops();
   }
 
@@ -2314,7 +2354,14 @@ export class EmpireEngine {
     if (e.code === 'F9') { e.preventDefault(); this.sim.load(); return; }
     if (!this.paused && !this.castingOpen && !this.sim.dead) {
       if (e.code === 'KeyE' && !e.repeat) this.triggerInteract();
-      if (e.code === 'KeyC' && !e.repeat) this.trySnapCover();
+      if (e.code === 'KeyC' && !e.repeat) {
+        if (this.inVehicle) {
+          const mode = this.vehiclePhys.cycleCameraMode();
+          this.sim.showToast(`Camera: ${mode.toUpperCase()}`, 1.1);
+        } else {
+          this.trySnapCover();
+        }
+      }
       if (e.code === 'KeyR' && !e.repeat) this.startReload();
       if (e.code === 'KeyQ' && !e.repeat) this.aiming = !this.aiming;
       if (e.code === 'KeyF') { this.firing = true; if (!e.repeat) this.fireWeapon(); }
@@ -2546,7 +2593,15 @@ export class EmpireEngine {
 
   private updateVehiclePhysics(dt: number): void {
     if (this.crashCd > 0) this.crashCd -= dt;
-    if (!this.inVehicle) return;
+    if (this.backfireTimer > 0) this.backfireTimer -= dt;
+    if (this.nearMissCd > 0) this.nearMissCd -= dt;
+    if (!this.inVehicle) {
+      if (this.playerCar.exhaustFlames) {
+        for (const f of this.playerCar.exhaustFlames) f.visible = false;
+      }
+      if (this.playerCar.exhaustGlow) this.playerCar.exhaustGlow.intensity = 0;
+      return;
+    }
 
     let throttle = 0;
     let steer = 0;
@@ -2564,21 +2619,74 @@ export class EmpireEngine {
       if (Math.abs(this.touch.moveY) > 0.05) throttle = -this.touch.moveY;
       if (Math.abs(this.touch.moveX) > 0.05) steer = -this.touch.moveX;
     }
-    const handbrake = rf ? (rf.mask & ReplayInputBits.SHIFT) !== 0 : (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touch.sprint);
+    const handbrake = !rf && this.keys.has('Space');
+    const nitroInput = rf
+      ? (rf.mask & ReplayInputBits.SHIFT) !== 0
+      : (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touch.sprint);
 
     // Deterministic 60 Hz fixed-step physics accumulator
     const fixedStep = 1 / 60;
     this.physAccum = Math.min(0.1, this.physAccum + dt);
     let maxImpact = 0;
     let skid = false;
-    const liveWetness = this.wetnessOverride ?? this.lastWeather.wetness;
+    let shiftedUp = false;
+    let backfire = false;
+    let boosting = false;
+    let bankedDrift = 0;
+    let wetSpray = 0;
+    // Sample exact 32x32 wetnessGrid cell beneath vehicle contact patch
+    const cellWet = this.wetnessGrid.sampleAt(this.vehiclePhys.x, this.vehiclePhys.z);
+    const liveWetness =
+      this.wetnessOverride ?? Math.min(1, Math.max(this.lastWeather.wetness * 0.4, cellWet.wetness + cellWet.puddle * 0.25));
     while (this.physAccum >= fixedStep) {
       this.physAccum -= fixedStep;
-      const out = this.vehiclePhys.step(fixedStep, throttle, steer, handbrake, liveWetness, (cx, cz, r) =>
-        this.resolveCircleAABB(cx, cz, r)
+      const out = this.vehiclePhys.step(
+        fixedStep,
+        throttle,
+        steer,
+        handbrake,
+        nitroInput,
+        liveWetness,
+        (cx, cz, r) => this.resolveCircleAABB(cx, cz, r)
       );
       if (out.impactSpeed > maxImpact) maxImpact = out.impactSpeed;
       if (out.skidRearLeft || out.skidRearRight) skid = true;
+      if (out.shiftedUp) shiftedUp = true;
+      if (out.backfirePop) backfire = true;
+      if (out.boosting) boosting = true;
+      if (out.driftScoreBanked > 0) bankedDrift += out.driftScoreBanked;
+      if (out.wetSpray > wetSpray) wetSpray = out.wetSpray;
+    }
+
+    if (shiftedUp || backfire) {
+      this.audio.playShiftPop(shiftedUp ? 0.8 : 0.55);
+      this.backfireTimer = shiftedUp ? 0.14 : 0.12;
+      if (shiftedUp) this.camShake = Math.min(0.12, this.camShake + 0.032);
+    }
+
+    if (bankedDrift > 0) {
+      const bonusRespect = Math.min(18, Math.max(1, Math.round(bankedDrift / 80)));
+      this.sim.earnStreetRespect(bonusRespect);
+      this.sim.showToast(`Drift +${bankedDrift}`, 1.3);
+    }
+
+    // Near-miss NOS refill against civilian traffic at high speed
+    const spdMps = Math.hypot(this.vehiclePhys.vx, this.vehiclePhys.vz);
+    if (this.nearMissCd <= 0 && spdMps > 18) {
+      for (const t of this.traffic) {
+        const d = Math.hypot(this.vehiclePhys.x - t.x, this.vehiclePhys.z - t.z);
+        if (d > 2.35 && d < 4.55) {
+          this.nearMissCd = 1.65;
+          this.vehiclePhys.addNitro(16);
+          this.sim.showToast('Near Miss +NOS', 0.95);
+          this.camShake = Math.min(0.18, this.camShake + 0.035);
+          break;
+        }
+      }
+    }
+
+    if (boosting) {
+      this.camShake = Math.min(0.1, Math.max(this.camShake, 0.022));
     }
 
     if (maxImpact > 5 && this.crashCd <= 0) {
@@ -2586,11 +2694,23 @@ export class EmpireEngine {
       this.audio.playCrash(Math.min(1, maxImpact / 20));
       this.vfx.spawnSparks(this.vehiclePhys.x, 0.7, this.vehiclePhys.z, 10);
       this.camShake = Math.min(0.32, this.camShake + maxImpact * 0.014);
-      // Procedural chassis crash deformation (crumple hood length & subtle bumper tilt)
+      // Procedural chassis crash deformation + localized vertex-shader impact denting
       this.vehicleDeform = Math.min(1.0, this.vehicleDeform + Math.min(0.28, maxImpact * 0.018));
       const d = this.vehicleDeform;
       this.playerCar.chassisGroup.scale.set(1 + d * 0.045, 1 - d * 0.035, 1 - d * 0.09);
       this.playerCar.chassisGroup.position.set(0, -d * 0.04, d * 0.08);
+      if (this.playerCar.paintUniforms) {
+        const halfL = VEHICLE_SPECS[this.activeVehicleId].length * 0.5;
+        const fwdDot = -Math.sin(this.vehiclePhys.yaw) * this.vehiclePhys.vx - Math.cos(this.vehiclePhys.yaw) * this.vehiclePhys.vz;
+        const frontHit = fwdDot >= 0;
+        this.playerCar.paintUniforms.uDentAmount.value = d;
+        this.playerCar.paintUniforms.uImpactLocalPos.value.set(
+          (Math.random() - 0.5) * 0.7,
+          0.56,
+          frontHit ? -halfL * 0.88 : halfL * 0.88
+        );
+        this.playerCar.paintUniforms.uImpactDir.value.set(0, 0.14, frontHit ? 1 : -1).normalize();
+      }
       this.sim.vehicleHealth = this.vehiclePhys.health;
       this.sim.raiseDistrictHeat(this.sim.currentDistrictId, 3);
       if (maxImpact > 11) {
@@ -2609,18 +2729,31 @@ export class EmpireEngine {
       );
     }
 
-    // Skidmarks & drift smoke on wet asphalt
+    const rx = Math.cos(this.vehiclePhys.yaw) * 0.85;
+    const rz = -Math.sin(this.vehiclePhys.yaw) * 0.85;
+    const bx = Math.sin(this.vehiclePhys.yaw) * 1.3;
+    const bz = Math.cos(this.vehiclePhys.yaw) * 1.3;
+
+    // Skidmarks & thicker billowy drift smoke
     if (skid) {
       this.skidAccum += dt;
-      if (this.skidAccum > 0.04) {
+      if (this.skidAccum > 0.032) {
         this.skidAccum = 0;
-        const rx = Math.cos(this.vehiclePhys.yaw) * 0.85;
-        const rz = -Math.sin(this.vehiclePhys.yaw) * 0.85;
-        const bx = Math.sin(this.vehiclePhys.yaw) * 1.3;
-        const bz = Math.cos(this.vehiclePhys.yaw) * 1.3;
         this.vfx.addSkidmark(this.vehiclePhys.x + rx + bx, this.vehiclePhys.z + rz + bz, this.vehiclePhys.yaw);
         this.vfx.addSkidmark(this.vehiclePhys.x - rx + bx, this.vehiclePhys.z - rz + bz, this.vehiclePhys.yaw);
-        this.vfx.spawnSmoke(this.vehiclePhys.x + rx + bx, 0.2, this.vehiclePhys.z + rz + bz, 1);
+        const smokeCount = this.vehiclePhys.drifting ? 2 : 1;
+        this.vfx.spawnSmoke(this.vehiclePhys.x + rx + bx, 0.22, this.vehiclePhys.z + rz + bz, smokeCount, 0xd8dde6);
+        this.vfx.spawnSmoke(this.vehiclePhys.x - rx + bx, 0.22, this.vehiclePhys.z - rz + bz, smokeCount, 0xd8dde6);
+      }
+    }
+
+    // Wet-road tire mist spray
+    if (wetSpray > 0.25) {
+      this.sprayAccum += dt;
+      if (this.sprayAccum > 0.055) {
+        this.sprayAccum = 0;
+        this.vfx.spawnSmoke(this.vehiclePhys.x + rx + bx, 0.28, this.vehiclePhys.z + rz + bz, 1, 0xc8d8ea);
+        this.vfx.spawnSmoke(this.vehiclePhys.x - rx + bx, 0.28, this.vehiclePhys.z - rz + bz, 1, 0xc8d8ea);
       }
     }
 
@@ -2631,14 +2764,44 @@ export class EmpireEngine {
     this.playerZ = this.vehiclePhys.z;
     this.sim.vehicleSpeedKmh = Math.round(Math.hypot(this.vehiclePhys.vx, this.vehiclePhys.vz) * 3.6);
 
-    // Sync mesh + dynamic suspension pitch/roll + front steering pivots + brake glow
+    // Sync mesh + dynamic suspension pitch/roll/heave + front steering pivots + lights + exhaust flames
     this.playerCar.group.position.set(this.vehiclePhys.x, 0.06, this.vehiclePhys.z);
     this.playerCar.group.rotation.y = this.vehiclePhys.yaw;
+    this.playerCar.chassisGroup.position.y = -this.vehicleDeform * 0.04 + this.vehiclePhys.heave;
     this.playerCar.chassisGroup.rotation.x = this.vehiclePhys.pitch;
     this.playerCar.chassisGroup.rotation.z = this.vehiclePhys.roll;
     for (const w of this.playerCar.wheels) w.rotation.x = -this.vehiclePhys.wheelSpin;
     for (const p of this.playerCar.frontWheelPivots) p.rotation.y = this.vehiclePhys.steerAngle;
     this.playerCar.brakeLightMat.emissiveIntensity = this.vehiclePhys.braking ? 3.8 : 1.0;
+    if (this.playerCar.reverseLightMat) {
+      this.playerCar.reverseLightMat.emissiveIntensity = this.vehiclePhys.reversing ? 2.6 : 0;
+    }
+
+    // Exhaust flames & dynamic point light (cyan jet on NOS, warm amber pop on shift/backfire)
+    const showFlames = boosting || this.backfireTimer > 0;
+    if (this.playerCar.exhaustFlames) {
+      const flick = 0.8 + Math.random() * 0.55;
+      const flameHex = boosting ? 0x38bdf8 : 0xff9d2e;
+      for (const f of this.playerCar.exhaustFlames) {
+        f.visible = showFlames;
+        if (showFlames) {
+          const mat = f.material as THREE.MeshBasicMaterial;
+          mat.color.setHex(flameHex);
+          mat.opacity = boosting ? 0.92 : 0.78;
+          const len = boosting ? 1.55 * flick : 0.9 * flick;
+          const wid = boosting ? 0.95 : 0.85;
+          f.scale.set(wid, len, wid);
+        }
+      }
+    }
+    if (this.playerCar.exhaustGlow) {
+      if (showFlames) {
+        this.playerCar.exhaustGlow.color.setHex(boosting ? 0x38bdf8 : 0xff9d2e);
+        this.playerCar.exhaustGlow.intensity = boosting ? 4.2 + Math.random() * 1.4 : 2.6;
+      } else {
+        this.playerCar.exhaustGlow.intensity = 0;
+      }
+    }
   }
 
   private updateCombat(dt: number): void {
@@ -2943,6 +3106,8 @@ export class EmpireEngine {
       closestCopDist,
       rainIntensity: this.lastWeather.rainIntensity,
       windStrength: this.lastWeather.windStrength,
+      boosting: vTel.boosting,
+      throttleLoad: vTel.throttleLoad,
       paused: this.paused,
     });
   }
@@ -3067,52 +3232,116 @@ export class EmpireEngine {
   }
 
   private updateCamera(dt: number): void {
+    const mode = this.vehiclePhys.cameraMode;
+    const spdMps = this.inVehicle ? Math.hypot(this.vehiclePhys.vx, this.vehiclePhys.vz) : 0;
+    const spdKmh = this.inVehicle ? this.sim.vehicleSpeedKmh : 0;
+
     if (this.inVehicle && !this.dragging && !this.aiming) {
-      let diff = this.vehiclePhys.yaw - this.camYaw;
+      // Drift-angle look-ahead: blend chassis yaw with velocity vector yaw on wide sideways drifts
+      let desiredYaw = this.vehiclePhys.yaw;
+      if (spdMps > 5.5 && mode !== 'hood') {
+        const velYaw = Math.atan2(-this.vehiclePhys.vx, -this.vehiclePhys.vz);
+        let slipDiff = velYaw - desiredYaw;
+        while (slipDiff > Math.PI) slipDiff -= Math.PI * 2;
+        while (slipDiff < -Math.PI) slipDiff += Math.PI * 2;
+        const blend = mode === 'low' ? 0.5 : 0.42;
+        desiredYaw += THREE.MathUtils.clamp(slipDiff * blend, -0.58, 0.58);
+      }
+      let diff = desiredYaw - this.camYaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      this.camYaw += diff * (1 - Math.exp(-3.8 * dt));
+      const followRate = mode === 'hood' ? 12.0 : mode === 'low' ? 6.2 : 4.8;
+      this.camYaw += diff * (1 - Math.exp(-followRate * dt));
     }
 
-    // Dynamic FOV widening with speed, tightening on over-the-shoulder aim
-    const spdKmh = this.inVehicle ? this.sim.vehicleSpeedKmh : 0;
-    const targetFov = this.aiming ? 46 : Math.min(78, 63 + spdKmh * 0.12);
+    // Dynamic FOV rush (base speed widening + extra kick under NOS)
+    const boostFov = this.inVehicle && this.vehiclePhys.boosting ? 6.5 : 0;
+    const targetFov = this.aiming
+      ? 46
+      : !this.inVehicle
+        ? 63
+        : mode === 'hood'
+          ? Math.min(92, 72 + spdKmh * 0.11 + boostFov)
+          : mode === 'low'
+            ? Math.min(88, 65 + spdKmh * 0.12 + boostFov)
+            : Math.min(84, 62 + spdKmh * 0.11 + boostFov);
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 9, dt);
       this.camera.updateProjectionMatrix();
     }
 
+    // Subtle micro-shake decay for gunfire, shifts & impacts
+    this.camShake *= Math.exp(-14 * dt);
+    this.camShakeYaw *= Math.exp(-12 * dt);
+
+    if (this.inVehicle && !this.aiming && mode === 'hood') {
+      const fwdX = -Math.sin(this.vehiclePhys.yaw);
+      const fwdZ = -Math.cos(this.vehiclePhys.yaw);
+      _camPos.set(
+        this.vehiclePhys.x + fwdX * 0.95,
+        1.48 + this.vehiclePhys.heave * 0.6,
+        this.vehiclePhys.z + fwdZ * 0.95
+      );
+      _camTarget.set(
+        this.vehiclePhys.x + fwdX * 26,
+        1.32 - this.camPitch * 12,
+        this.vehiclePhys.z + fwdZ * 26
+      );
+      if (this.camShake > 0.002) {
+        _camPos.x += (Math.random() - 0.5) * this.camShake;
+        _camPos.y += (Math.random() - 0.5) * this.camShake * 0.6;
+      }
+      this.camera.position.lerp(_camPos, dt >= 0.99 ? 1 : 1 - Math.exp(-24 * dt));
+      this.camera.lookAt(_camTarget);
+      this.camera.rotation.z += -this.vehiclePhys.roll * 0.45;
+      return;
+    }
+
     const focusX = this.inVehicle ? this.vehiclePhys.x : this.playerX;
     const focusZ = this.inVehicle ? this.vehiclePhys.z : this.playerZ;
-    const focusY = this.inVehicle ? 1.5 : this.aiming ? 1.55 : this.inCover ? 1.25 : 1.75;
-    const dist = this.aiming ? (this.inVehicle ? 4.4 : 2.35) : this.inVehicle ? 7.9 : 5.4;
+    const focusY = this.inVehicle
+      ? mode === 'low'
+        ? 1.15
+        : 1.55
+      : this.aiming
+        ? 1.55
+        : this.inCover
+          ? 1.25
+          : 1.75;
+    const speedPull = this.inVehicle ? Math.min(1.4, spdKmh / 145) : 0;
+    const boostPull = this.inVehicle && this.vehiclePhys.boosting ? 0.55 : 0;
+    const dist = this.aiming
+      ? this.inVehicle
+        ? 4.4
+        : 2.35
+      : this.inVehicle
+        ? (mode === 'low' ? 6.2 : 7.4) + speedPull + boostPull
+        : 5.4;
     const sideOffset = this.aiming ? 0.72 : 0.0;
 
-    const cp = Math.cos(this.camPitch);
-    const sp = Math.sin(this.camPitch);
+    const pitchAdj = this.inVehicle && !this.aiming && mode === 'low' ? this.camPitch * 0.55 - 0.04 : this.camPitch;
+    const cp = Math.cos(pitchAdj);
+    const sp = Math.sin(pitchAdj);
     const rx = Math.cos(this.camYaw) * sideOffset;
     const rz = -Math.sin(this.camYaw) * sideOffset;
 
     _camTarget.set(focusX + rx, focusY, focusZ + rz);
     _camPos.set(
       focusX + rx + Math.sin(this.camYaw) * cp * dist,
-      Math.max(1.2, focusY - sp * dist + (this.aiming ? 0.25 : 0.85)),
+      Math.max(1.05, focusY - sp * dist + (this.aiming ? 0.25 : mode === 'low' ? 0.48 : 0.85)),
       focusZ + rz + Math.cos(this.camYaw) * cp * dist
     );
 
-    // Subtle micro-shake decay for gunfire & impacts
-    this.camShake *= Math.exp(-14 * dt);
-    this.camShakeYaw *= Math.exp(-12 * dt);
     if (this.camShake > 0.002) {
       _camPos.x += (Math.random() - 0.5) * this.camShake;
       _camPos.y += (Math.random() - 0.5) * this.camShake * 0.7;
     }
 
-    const k = 1 - Math.exp(-(this.aiming ? 18 : 10) * dt);
+    const k = 1 - Math.exp(-(this.aiming ? 18 : this.inVehicle ? 12 : 10) * dt);
     this.camera.position.lerp(_camPos, dt >= 0.99 ? 1 : k);
     this.camera.lookAt(_camTarget);
     if (this.inVehicle && !this.aiming) {
-      this.camera.rotation.z += -this.vehiclePhys.roll * 0.35;
+      this.camera.rotation.z += -this.vehiclePhys.roll * (mode === 'low' ? 0.55 : 0.35);
     }
   }
 
@@ -3362,6 +3591,7 @@ export class EmpireEngine {
       shelfTpl,
       ammoTpl,
       lanternTpl,
+      ingestedVehicles,
     ] = await Promise.all([
       this.cc0.loadGoldenDuskHdri(this.renderer),
       this.cc0.loadPbrTexture('cobblestone', maxAniso, 6, 48),
@@ -3377,8 +3607,33 @@ export class EmpireEngine {
       this.cc0.loadModelTemplate('bookshelf', 2.2),
       this.cc0.loadModelTemplate('ammoBox', 0.32),
       this.cc0.loadModelTemplate('lantern', 0.42),
+      this.cc0.loadIngestedVehicles(),
     ]);
     if (this.disposed) return;
+
+    // Auto-activate every ingested vehicle GLB as default & calibrate physics dims from sidecars
+    if (ingestedVehicles.length > 0) {
+      for (const tpl of ingestedVehicles) {
+        const arch = tpl.archetype as WorldAssetSlot;
+        this.defaultVehicles.set(arch, tpl);
+        if (tpl.sidecar && arch in VEHICLE_SPECS) {
+          const sp = VEHICLE_SPECS[arch as VehicleId];
+          sp.length = tpl.sidecar.length;
+          sp.width = tpl.sidecar.width;
+          sp.wheelbase = tpl.sidecar.wheelbase;
+          sp.trackWidth = tpl.sidecar.trackWidth;
+          if (this.activeVehicleId === arch) {
+            this.vehiclePhys.setSpec(sp);
+          }
+        }
+        this.rebuildWorldSlot(arch);
+      }
+      // Re-sync telemetry so HUD shows the calibrated default vehicle immediately
+      this.cb.onTelemetry(this.inVehicle ? this.vehiclePhys.telemetry() : null, this.activeVehicleId);
+    }
+
+    // Auto-load every ingested default rigged character GLB (police/rival/ped/player)
+    void this.rigs.loadDefaultCharacters();
 
     // Use real golden-dusk HDRI for physically accurate specular IBL reflections while keeping ray-marched clouds sky visible!
     if (hdri) {
@@ -3565,6 +3820,7 @@ export class EmpireEngine {
     this.physics.dispose();
     this.rigs.dispose();
     this.worldAssets.dispose();
+    this.cc0.dispose();
     this.audio.dispose();
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('keydown', this.onKeyDown);

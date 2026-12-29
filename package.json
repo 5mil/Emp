@@ -7,7 +7,10 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
     "lint": "tsc --noEmit",
-    "preview": "vite preview --host 0.0.0.0 --port 3000"
+    "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "ingest:vehicles": "node scripts/ingest_all_vehicles.mjs",
+    "ingest:characters": "node scripts/ingest_all_characters.mjs --download",
+    "ingest:all": "node scripts/ingest_all_vehicles.mjs && node scripts/ingest_all_characters.mjs --download"
   },
   "dependencies": {
     "cannon-es": "^0.20.0",

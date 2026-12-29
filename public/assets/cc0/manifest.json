@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T01:57:51.323Z",
+  "generatedAt": "2026-12-29T17:52:50.121Z",
   "textures": {
     "cobblestone": {
       "slug": "cobblestone_floor_01",
@@ -137,6 +137,18 @@
     "character": {
       "license": "MIT (Three.js official example)",
       "role": "humanoid_animated",
+      "targetRoles": [
+        "police",
+        "rival"
+      ],
+      "rigKind": "mixamo",
+      "boneCount": 51,
+      "animations": [
+        "Idle",
+        "Run",
+        "TPose",
+        "Walk"
+      ],
       "source": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Soldier.glb",
       "url": "/assets/cc0/models/character_soldier.glb",
       "bytes": 2160468
@@ -144,8 +156,11 @@
     "vehicle": {
       "license": "Open sample (Three.js examples)",
       "role": "vehicle",
+      "archetype": "coupe",
       "source": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/ferrari.glb",
       "url": "/assets/cc0/models/vehicle_classic.glb",
+      "physicsSidecar": "/assets/cc0/models/vehicle_classic.physics.json",
+      "dracoCompressed": true,
       "bytes": 1681572
     }
   }

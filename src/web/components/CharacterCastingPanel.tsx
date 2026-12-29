@@ -19,6 +19,10 @@ import {
 } from '../game/characterStore';
 import { downloadMpfb2ExportScript, MPFB2_CHECKLIST } from '../game/mpfb2Script';
 import {
+  CHARACTER_VAT_CHECKLIST,
+  downloadCharacterVatScript,
+} from '../game/characterVatScript';
+import {
   WORLD_ASSET_SLOTS,
   WORLD_SLOT_META,
   WorldAssetCategory,
@@ -26,6 +30,10 @@ import {
   WorldAssetSummary,
 } from '../game/worldAssetStore';
 import { downloadWorldExportScript, WORLD_EXPORT_CHECKLIST } from '../game/worldExportScript';
+import {
+  downloadVehiclePipelineScript,
+  VEHICLE_PIPELINE_CHECKLIST,
+} from '../game/vehiclePipelineScript';
 
 interface CharacterCastingPanelProps {
   summaries: Record<CharacterRole, CharacterAssetSummary[]>;
@@ -208,6 +216,24 @@ export const CharacterCastingPanel: React.FC<CharacterCastingPanelProps> = ({
                     </li>
                   ))}
                 </ol>
+                <div className="border-t border-white/10 pt-2">
+                  <button
+                    type="button"
+                    onClick={downloadCharacterVatScript}
+                    className="flex w-full items-center justify-center gap-2 border border-sky-400/60 bg-sky-500/15 px-3 py-1.5 font-semibold text-sky-200 hover:bg-sky-500/25"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download 28-Bone Rig + VAT Baker CLI (.py)
+                  </button>
+                  <ol className="mt-2 space-y-1 text-[10px] leading-relaxed text-sky-100/75">
+                    {CHARACTER_VAT_CHECKLIST.map((item) => (
+                      <li key={item.step}>
+                        <span className="font-semibold text-sky-200">{item.step}: </span>
+                        {item.detail}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               </div>
             )}
           </div>
@@ -436,6 +462,24 @@ export const CharacterCastingPanel: React.FC<CharacterCastingPanelProps> = ({
                     </li>
                   ))}
                 </ol>
+                <div className="border-t border-white/10 pt-2">
+                  <button
+                    type="button"
+                    onClick={downloadVehiclePipelineScript}
+                    className="flex w-full items-center justify-center gap-2 border border-sky-400/60 bg-sky-500/15 px-3 py-1.5 font-semibold text-sky-200 hover:bg-sky-500/25"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download CAD-to-Scan Vehicle CLI (.py)
+                  </button>
+                  <ol className="mt-2 space-y-1 text-[10px] leading-relaxed text-sky-100/75">
+                    {VEHICLE_PIPELINE_CHECKLIST.map((item) => (
+                      <li key={item.step}>
+                        <span className="font-semibold text-sky-200">{item.step}: </span>
+                        {item.detail}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               </div>
             )}
           </div>

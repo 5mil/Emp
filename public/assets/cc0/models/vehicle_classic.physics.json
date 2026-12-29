@@ -1,0 +1,90 @@
+{
+  "name": "vehicle_classic",
+  "archetype": "coupe",
+  "license": "Open sample (Three.js examples)",
+  "bytes": 1681572,
+  "dracoCompressed": true,
+  "nodeCount": 58,
+  "width": 2.2571,
+  "height": 1.236,
+  "length": 4.5336,
+  "wheelbase": 2.6506,
+  "trackWidth": 1.6585,
+  "wheelRadius": 0.36,
+  "centerOfMass": [
+    0,
+    0.4202,
+    0
+  ],
+  "rollCenterY": 0.2232,
+  "wheelOffsets": {
+    "fl": [
+      -0.8426,
+      0.358,
+      -1.1553
+    ],
+    "fr": [
+      0.8287,
+      0.3607,
+      -1.1545
+    ],
+    "rl": [
+      -0.8213,
+      0.358,
+      1.495
+    ],
+    "rr": [
+      0.8244,
+      0.358,
+      1.4963
+    ]
+  },
+  "nodesFound": [
+    "chassis_body",
+    "wheel_fl",
+    "wheel_fr",
+    "wheel_rl",
+    "wheel_rr"
+  ],
+  "nodesMissing": [
+    "caliper_fl",
+    "caliper_fr",
+    "door_fl",
+    "door_fr",
+    "hood",
+    "trunk"
+  ],
+  "matchedSourceNames": {
+    "chassis_body": "main",
+    "wheel_fl": "wheel_fl",
+    "wheel_fr": "wheel_fr",
+    "wheel_rl": "wheel_rl",
+    "wheel_rr": "wheel_rr"
+  },
+  "sampleNodes": [
+    "RootNode",
+    "main",
+    "trim",
+    "lights_red",
+    "plastic_gray",
+    "metal",
+    "lights",
+    "leds",
+    "leather",
+    "interior_light",
+    "grills",
+    "glass",
+    "chrome",
+    "carpet",
+    "carbon_fibre_trim",
+    "carbon fibre",
+    "brakes",
+    "interior_dark",
+    "body",
+    "blue",
+    "wipers",
+    "yellow_trim",
+    "wheel_rr",
+    "wheel"
+  ]
+}

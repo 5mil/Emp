@@ -24,8 +24,15 @@ export const SHADER_REGISTRY: ShaderProgramRecord[] = [
     id: 'dynamic_wetness_pbr',
     stage: 'material',
     language: 'GLSL',
-    cacheKey: 'ek-dynamic-wetness-v1',
+    cacheKey: 'ek-dynamic-wetness-v2',
     notes: 'onBeforeCompile world-space puddles, damp stone darkening & rain ripples',
+  },
+  {
+    id: 'vehicle_clearcoat_dent',
+    stage: 'material',
+    language: 'GLSL',
+    cacheKey: 'ek-vehicle-clearcoat-dent-v1',
+    notes: 'Instanced clearcoat paint tint, flake sparkle, vertex dent offset & wetnessGrid rain streaks',
   },
   {
     id: 'skin_sss_pbr',
@@ -47,6 +54,13 @@ export const SHADER_REGISTRY: ShaderProgramRecord[] = [
     language: 'GLSL',
     cacheKey: 'ek-instanced-soa-v1',
     notes: 'InstancedBufferGeometry pulling contiguous SoA Float32Array slices in 1 draw call',
+  },
+  {
+    id: 'vat_instanced_crowd',
+    stage: 'material',
+    language: 'GLSL',
+    cacheKey: 'ek-vat-crowd-v1',
+    notes: 'Vertex Animation Texture (VAT) GPU-skinned instanced Tier 1/2 pedestrian crowd renderer',
   },
 ];
 
