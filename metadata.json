@@ -1,0 +1,5 @@
+{
+  "name": "Empire & Kin",
+  "description": "Street-level 3D NYC mob life open-world slice ported from Godot 4 / Zig to the browser.",
+  "requestFramePermissions": []
+}

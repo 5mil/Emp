@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-12-21T01:57:51.323Z",
+  "textures": {
+    "cobblestone": {
+      "slug": "cobblestone_floor_01",
+      "source": "https://polyhaven.com/a/cobblestone_floor_01",
+      "license": "CC0",
+      "resolution": "1k",
+      "diffuse": "/assets/cc0/textures/cobblestone/diffuse.jpg",
+      "normal": "/assets/cc0/textures/cobblestone/normal.jpg",
+      "roughness": "/assets/cc0/textures/cobblestone/roughness.jpg"
+    },
+    "brick": {
+      "slug": "red_brick",
+      "source": "https://polyhaven.com/a/red_brick",
+      "license": "CC0",
+      "resolution": "1k",
+      "diffuse": "/assets/cc0/textures/brick/diffuse.jpg",
+      "normal": "/assets/cc0/textures/brick/normal.jpg",
+      "roughness": "/assets/cc0/textures/brick/roughness.jpg"
+    },
+    "wood": {
+      "slug": "oak_wood_planks",
+      "source": "https://polyhaven.com/a/oak_wood_planks",
+      "license": "CC0",
+      "resolution": "1k",
+      "diffuse": "/assets/cc0/textures/wood/diffuse.jpg",
+      "normal": "/assets/cc0/textures/wood/normal.jpg",
+      "roughness": "/assets/cc0/textures/wood/roughness.jpg"
+    },
+    "plaster": {
+      "slug": "plastered_wall_02",
+      "source": "https://polyhaven.com/a/plastered_wall_02",
+      "license": "CC0",
+      "resolution": "1k",
+      "diffuse": "/assets/cc0/textures/plaster/diffuse.jpg",
+      "normal": "/assets/cc0/textures/plaster/normal.jpg",
+      "roughness": "/assets/cc0/textures/plaster/roughness.jpg"
+    },
+    "asphalt": {
+      "slug": "asphalt_02",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0",
+      "resolution": "1k",
+      "diffuse": "/assets/cc0/textures/asphalt/diffuse.jpg",
+      "normal": "/assets/cc0/textures/asphalt/normal.jpg",
+      "roughness": "/assets/cc0/textures/asphalt/roughness.jpg"
+    }
+  },
+  "hdri": {
+    "goldenDusk": {
+      "slug": "venice_sunset",
+      "source": "https://polyhaven.com/a/venice_sunset",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/hdri/golden_dusk.hdr"
+    }
+  },
+  "models": {
+    "barrel": {
+      "slug": "wine_barrel_01",
+      "source": "https://polyhaven.com/a/wine_barrel_01",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/barrel/barrel.gltf"
+    },
+    "crate": {
+      "slug": "wooden_crate_01",
+      "source": "https://polyhaven.com/a/wooden_crate_01",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/crate/crate.gltf"
+    },
+    "lantern": {
+      "slug": "Lantern_01",
+      "source": "https://polyhaven.com/a/Lantern_01",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/lantern/lantern.gltf"
+    },
+    "streetLamp": {
+      "slug": "street_lamp_01",
+      "source": "https://polyhaven.com/a/street_lamp_01",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/streetLamp/streetLamp.gltf"
+    },
+    "chair": {
+      "slug": "dining_chair_02",
+      "source": "https://polyhaven.com/a/dining_chair_02",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/chair/chair.gltf"
+    },
+    "table": {
+      "slug": "round_wooden_table_01",
+      "source": "https://polyhaven.com/a/round_wooden_table_01",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/table/table.gltf"
+    },
+    "brazier": {
+      "slug": "barrel_stove",
+      "source": "https://polyhaven.com/a/barrel_stove",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/brazier/brazier.gltf"
+    },
+    "hydrant": {
+      "slug": "fire_hydrant",
+      "source": "https://polyhaven.com/a/fire_hydrant",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/hydrant/hydrant.gltf"
+    },
+    "bookshelf": {
+      "slug": "wooden_bookshelf_worn",
+      "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/bookshelf/bookshelf.gltf"
+    },
+    "wineBottles": {
+      "slug": "wine_bottles_01",
+      "source": "https://polyhaven.com/a/wine_bottles_01",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/wineBottles/wineBottles.gltf"
+    },
+    "ammoBox": {
+      "slug": "ammo_box",
+      "source": "https://polyhaven.com/a/ammo_box",
+      "license": "CC0",
+      "resolution": "1k",
+      "url": "/assets/cc0/models/ammoBox/ammoBox.gltf"
+    },
+    "character": {
+      "license": "MIT (Three.js official example)",
+      "role": "humanoid_animated",
+      "source": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Soldier.glb",
+      "url": "/assets/cc0/models/character_soldier.glb",
+      "bytes": 2160468
+    },
+    "vehicle": {
+      "license": "Open sample (Three.js examples)",
+      "role": "vehicle",
+      "source": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/ferrari.glb",
+      "url": "/assets/cc0/models/vehicle_classic.glb",
+      "bytes": 1681572
+    }
+  }
+}
