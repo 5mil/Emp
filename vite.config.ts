@@ -15,5 +15,20 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three'],
+          'three-post': [
+            'three/examples/jsm/postprocessing/EffectComposer.js',
+            'three/examples/jsm/postprocessing/RenderPass.js',
+            'three/examples/jsm/postprocessing/UnrealBloomPass.js',
+          ],
+          physics: ['cannon-es'],
+          react: ['react', 'react-dom'],
+        },
+      },
+    },
   },
 });

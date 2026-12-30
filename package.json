@@ -1,8 +1,14 @@
 {
   "name": "empire-and-kin",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.7.0",
+  "description": "Empire & Kin — street-level 3D Prohibition NYC mob open-world crime slice (React + Vite + Three.js)",
   "type": "module",
+  "homepage": "https://github.com/5mil/Emp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/5mil/Emp.git"
+  },
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",

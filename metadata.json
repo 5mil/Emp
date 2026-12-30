@@ -1,5 +1,6 @@
 {
   "name": "Empire & Kin",
-  "description": "Street-level 3D NYC mob life open-world slice ported from Godot 4 / Zig to the browser.",
+  "description": "Street-level 3D Prohibition NYC mob open-world crime slice. Build your empire in Hell's Kitchen.",
+  "version": "0.7.0",
   "requestFramePermissions": []
 }
