@@ -6,6 +6,22 @@ Build your empire in Hell’s Kitchen. Walk the streets, drive a 1930s sedan, ru
 
 **Version:** `0.7.0` — first clean public playable web release.
 
+## Native path (PC + Android)
+
+The **production native track** is Godot 4 in the sibling repo:
+
+**https://github.com/5mil/empire-and-kin** → folder `godot/` (version `0.3.0-godot`)
+
+- Windows / Linux / Android export presets
+- Same balance numbers, districts, interact catalog, and camera contract
+- Open `godot/` in Godot 4.3+ and press F5
+
+This Emp repository remains the **browser-first playable slice**. Systems that stabilize here get ported into the Godot project for native builds.
+
+See `empire-and-kin/godot/docs/NATIVE_ROADMAP.md` for the native milestones.
+
+---
+
 Play locally:
 
 ```bash
@@ -65,7 +81,7 @@ See `docs/REAL_GAME_ROADMAP.md` for the visual + driving fidelity plan.
 1. **0.7.x** — polish, mobile controls, performance, code-splitting
 2. **0.8** — mesh city pieces, skinned characters, real car kits (CC0 + TRELLIS)
 3. **0.9** — raycast vehicle weight/feel, denser traffic, more districts
-4. **1.0** — full vertical slice + packaging for PC (Electron/Tauri or Godot port) and Android
+4. **1.0** — full vertical slice + packaging for PC (Godot native path) and Android
 
 The original Godot 4 / Zig prototypes live in the related repo `5mil/empire-and-kin`. This repository is the active browser-first playable build.
 
